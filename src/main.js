@@ -2,6 +2,12 @@ import './home.css'
 import { createGlobe } from './globe.js'
 
 async function start() {
+  if (import.meta.env.DEV && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
+    const link = document.createElement('a')
+    link.href = '/editor/'
+    link.textContent = '＋ 新建日记'
+    document.querySelector('.head-right').replaceChildren(link)
+  }
   const response = await fetch('./journals/index.json')
   if (!response.ok) throw Error('日记索引加载失败')
   const entries = await response.json()

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "blocks": [
+    {
+      "type": "image",
+      "src": "./media/landscape.jpg",
+      "alt": "苍山与洱海 · 湖畔手记风景插画",
+      "caption": "苍山与洱海 · 湖畔手记 · 原创插画"
+    },
+    {
+      "type": "heading",
+      "text": "沿着湖岸，等一场放晴"
+    },
+    {
+      "type": "paragraph",
+      "text": "雨是在我们推着车下坡时停的。路旁的草叶挂着水，车铃轻轻一响，躲在树下的人也纷纷走了出来。到了湖边才发现，对岸的山露出了很窄的一线。"
+    },
+    {
+      "type": "paragraph",
+      "text": "回程时才发现裤脚全是泥点。把自行车靠在墙边，回头看了一眼湖面，刚才灰蓝的水已经接住了傍晚的光。"
+    },
+    {
+      "type": "video",
+      "poster": "./media/landscape.jpg",
+      "src": "./media/lakeside.mp4",
+      "caption": "湖岸速写 · 四秒动态插画"
+    }
+  ]
+}

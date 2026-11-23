@@ -1,2 +1,4 @@
 import { defineConfig } from 'vite'
-export default defineConfig({ base: './' })
+import { journalEditor } from './scripts/journal-editor.mjs'
+
+export default defineConfig({ base: './', plugins: [journalEditor()] })

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日记编辑器 · 我的足迹</title><link rel="stylesheet" href="/styles/journal.css">
+<style>
+  main{max-width:780px} h1{font-size:38px} fieldset{border:1px solid #354151;margin:20px 0;padding:18px}
+  label{display:grid;gap:5px} input,textarea,button{font:inherit;color:inherit;background:#192432;border:1px solid #48566b;border-radius:4px;padding:8px}
+  input,textarea{box-sizing:border-box;width:100%} textarea{min-height:6em;resize:vertical} button{cursor:pointer}
+  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0} canvas{display:block;width:100%;aspect-ratio:2;touch-action:none;background:#08121e;cursor:crosshair}
+  #title,.block input,.block textarea{background:transparent;border:0}
+  #title{font-size:clamp(32px,5vw,52px);font-weight:700;padding:0}
+  h1{margin-bottom:18px}details{border-block:1px solid #354151;padding:12px 0;margin-bottom:28px}
+  summary{cursor:pointer;color:#aab7c8}details fieldset{margin-bottom:0}
+  .block{position:relative;padding:6px 32px;display:grid;gap:4px;border-radius:5px}
+  .block:focus-within,.block:hover{background:#141d28}
+  .block textarea{resize:vertical;field-sizing:content;min-height:2.3em;font-size:17px;line-height:1.7}
+  .block .heading{font-size:24px;font-weight:bold}.block .caption{font-size:13px;color:#b6c3d1}
+  .block img,.block video{max-height:380px;object-fit:contain}
+  .block .handle,.block .remove{position:absolute;top:9px;padding:0;width:30px;height:32px;background:transparent;color:#9aaabd;border:0;font-size:20px}
+  .handle{left:0;cursor:grab;touch-action:none;user-select:none}.remove{right:0}
+  .handle:active{cursor:grabbing}.dragging{opacity:.5}
+  .drop-line{position:fixed;height:3px;background:#80baff;pointer-events:none;display:none;z-index:2}
+  .add-blocks{border-top:1px dashed #48566b;padding:16px 0;margin:12px 0 24px}
+  @media(hover:hover){.block:not(:hover):not(:focus-within) :is(.remove,.handle){opacity:0}}
+  #status{color:#edc485} button[type=submit]{background:#33547a}
+</style></head><body><header><a href="/">← 返回地球仪</a><span id="editor-mode">新建日记</span></header>
+<main><form id="journal"><h1><input id="title" name="title" required aria-label="标题" placeholder="日记标题"></h1>
+<details id="location"><summary>日期与旅行地点</summary><fieldset><legend>旅行信息</legend><label>旅行日期<input name="date" type="date" required></label><p>点击地图定位，拖动图钉或输入坐标微调。</p>
+<canvas id="map" width="1000" height="500" aria-label="地点选择地图"></canvas><div class="tools"><button type="button" id="closer">放大地图</button><button type="button" id="farther">缩小地图</button></div>
+<div class="fields"><label>地名<input name="placeName" required></label><label>点亮地区编号<input name="regionId" list="regions" required placeholder="如 CN-YN"></label><datalist id="regions"></datalist>
+<label>纬度<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>经度<input name="longitude" type="number" min="-180" max="180" step="any" required></label></div></fieldset></details>
+<div id="blocks" aria-label="正文"></div><div class="tools add-blocks" role="group" aria-label="添加内容块">
+<button type="button" id="image">＋ 图片</button><button type="button" id="paragraph">＋ 段落</button><button type="button" id="heading">＋ 小标题</button>
+<input id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></div>
+<button type="submit">保存日记</button><p id="status" role="status"></p></form></main>
+<script type="module" src="./editor.js"></script></body></html>
