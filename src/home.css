@@ -354,3 +354,7 @@ footer em {
     font-size: 9px;
   }
 }
+.header-actions { display:flex; align-items:center; gap:12px }
+[data-language-toggle] { font:13px system-ui; padding:5px 10px; border-radius:5px }
+html[lang=en] .archive h2 small { display:none }
+@media(max-width:420px) { .header-actions { gap:6px } .head-right { letter-spacing:0 } }

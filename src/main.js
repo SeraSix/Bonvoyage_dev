@@ -1,11 +1,12 @@
 import './home.css'
+import { label } from '../public/i18n.js'
 import { createGlobe } from './globe.js'
 
 async function start() {
   if (import.meta.env.DEV && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
     const link = document.createElement('a')
     link.href = '/editor/'
-    link.textContent = '＋ 新建日记'
+    label(link,'＋ 新建日记')
     document.querySelector('.head-right').replaceChildren(link)
   }
   const response = await fetch('./journals/index.json')
@@ -29,4 +30,4 @@ async function start() {
   document.querySelector('#zoom-in').onclick = globe.zoomIn
   document.querySelector('#zoom-out').onclick = globe.zoomOut
 }
-start().catch(e => { document.querySelector('#globe').textContent = '地球仪加载失败，请刷新重试。'; console.error(e) })
+start().catch(e => { label(document.querySelector('#globe'),'地球仪加载失败，请刷新重试。'); console.error(e) })

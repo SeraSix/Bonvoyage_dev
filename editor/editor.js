@@ -1,4 +1,5 @@
 import countries from '../data/regions/regions.json'
+import { t, language, label, translate, errorText } from '../public/i18n.js'
 import locations from './region-locations.json'
 import { createGlobe } from '../src/globe.js'
 
@@ -17,7 +18,7 @@ function setupRegionPicker(land) {
   const countrySelect = $('#country-picker')
   const adminSelect = $('#admin1-picker')
   const result = $('#selection-result')
-  const name = entry => entry.nameZh || entry.nameEn
+  const name = entry => language==='en' ? entry.nameEn : entry.nameZh || entry.nameEn
   const available = countries.map(entry=>({
     ...entry, regions:entry.regions.filter(region=>Object.hasOwn(locations,region.regionId))
   })).filter(entry=>entry.regions.length)
@@ -28,67 +29,52 @@ function setupRegionPicker(land) {
     selectedRegionId=id
     if (!globe)return
     const matched=globe.highlightRegion(id,locations[id]?.[1])
-    status.textContent=id && !matched ? '此区域暂无匹配边界' : ''
+    label(status,id && !matched ? '此区域暂无匹配边界' : '')
   }
   async function openPreview() {
     if (!$('#location').open || globe || loading)return
     loading=true
-    status.textContent='正在加载地球仪…'
+    label(status,'正在加载地球仪…')
     try {
       globe=await createGlobe($('#region-globe'),[],null,land,'/globe/region-mask.png')
       highlight(selectedRegionId)
     } catch {
-      status.textContent='地球仪加载失败，请检查 WebGL 或刷新页面'
+      label(status,'地球仪加载失败，请检查 WebGL 或刷新页面')
     } finally { loading=false }
   }
   $('#location').addEventListener('toggle',openPreview)
   openPreview()
-  for (const entry of available) countrySelect.add(new Option(name(entry),entry.countryCode))
-
-  function show(region) {
-    highlight(region.regionId)
-    const labels = [name(country)]
-    if (country.selectionLevel === 'admin1') labels.push(name(region))
-    selectedPlaceName=labels.join(' / ')
-    result.textContent = selectedPlaceName + '（' + selectedRegionId + '）'
-  }
-  countrySelect.onchange = () => {
-    country = available.find(entry => entry.countryCode === countrySelect.value)
-    highlight('')
-    adminSelect.replaceChildren(new Option('请选择一级行政区',''))
-    $('#admin1-field').hidden = country?.selectionLevel !== 'admin1'
-    adminSelect.required=country?.selectionLevel === 'admin1'
-    countrySelect.required=true
-    result.textContent = '尚未选择区域'
-    if (!country) return
-    if (country.selectionLevel === 'country') {
-      show(country.regions[0])
-      return
-    }
-    for (const region of country.regions) adminSelect.add(new Option(name(region),region.regionId))
-    adminSelect.disabled = !country.regions.length
-    result.textContent = adminSelect.disabled ? '该国家或地区暂无一级行政区数据' : '请选择一级行政区'
-  }
-  adminSelect.onchange = () => {
-    const region = country.regions.find(entry => entry.regionId === adminSelect.value)
-    if (region) show(region)
-    else { highlight(''); result.textContent = '请选择一级行政区' }
-  }
-  countrySelect.required=true
-  if (originalMeta) {
-    const previous=available.find(entry=>entry.regions.some(r=>r.regionId===originalMeta.regionId))
-    if (previous) {
-      countrySelect.value=previous.countryCode
-      countrySelect.onchange()
-      if (previous.selectionLevel==='admin1') {
-        adminSelect.value=originalMeta.regionId
-        adminSelect.onchange()
-      }
+  country=available.find(c=>c.regions.some(r=>r.regionId===originalMeta?.regionId))
+  let region=country?.regions.find(r=>r.regionId===originalMeta.regionId)
+  let legacy=Boolean(originalMeta && !country)
+  function refresh() {
+    const options=(entries,prompt)=>[new Option(t(prompt),''),...entries.map(e=>new Option(name(e),e.countryCode ?? e.regionId))]
+    countrySelect.replaceChildren(...options(available,'请选择国家'))
+    countrySelect.value=country?.countryCode || ''
+    countrySelect.required=!legacy
+    adminSelect.required=country?.selectionLevel==='admin1'
+    $('#admin1-field').hidden=!adminSelect.required
+    adminSelect.replaceChildren(...options(adminSelect.required ? country.regions : [],'请选择一级行政区'))
+    adminSelect.value=region?.regionId || ''
+    if (region) {
+      const path=adminSelect.required ? [country,region] : [country]
+      // Persist the canonical catalog place name independently of the UI language.
+      selectedPlaceName=path.map(e=>e.nameZh || e.nameEn).join(' / ')
+      result.textContent=path.map(name).join(' / ')+(language==='en'?' ('+selectedRegionId+')':'（'+selectedRegionId+'）')
     } else {
-      countrySelect.required=false
-      result.textContent='保留原日记地点：'+originalMeta.placeName+'。可重新选择区域。'
+      result.textContent=legacy ? t('保留原日记地点')+' · '+originalMeta.placeName : t(country?'请选择一级行政区':'尚未选择区域')
     }
   }
+  function select() { highlight(region?.regionId || ''); refresh() }
+  countrySelect.onchange=()=>{
+    legacy=false
+    country=available.find(c=>c.countryCode===countrySelect.value)
+    region=country?.selectionLevel==='country' ? country.regions[0] : undefined
+    select()
+  }
+  adminSelect.onchange=()=>{region=country.regions.find(r=>r.regionId===adminSelect.value);select()}
+  document.addEventListener('ui-language',refresh)
+  select()
 }
 
 function button(text, action) {
@@ -104,8 +90,8 @@ function sortHandle(row, index) {
   handle.type = 'button'
   handle.className = 'handle'
   handle.textContent = '⠿'
-  handle.title = '拖动排序，或用上下方向键移动'
-  handle.setAttribute('aria-label', '调整第 '+(index+1)+' 块的位置')
+  handle.dataset.uiTitle = '拖动排序，或用上下方向键移动'
+  handle.dataset.uiLabel = '移动内容块'
   function move(to) {
     if (to === index || to < 0 || to >= blocks.length) return
     blocks.splice(to,0,blocks.splice(index,1)[0])
@@ -169,8 +155,7 @@ function drawBlocks() {
     function field(key, name, multiline=false) {
       const label = document.createElement('label')
       const input = document.createElement(multiline ? 'textarea' : 'input')
-      input.placeholder = name
-      input.setAttribute('aria-label',name)
+      input.dataset.uiPlaceholder = input.dataset.uiLabel = name
       input.className = key==='text' ? block.type : 'caption'
       if (multiline) input.rows=1
       input.value = block[key] || ''
@@ -195,11 +180,11 @@ function drawBlocks() {
       changed()
     })
     remove.className='remove'
-    remove.title='移除内容块'
-    remove.setAttribute('aria-label','移除第 '+(index+1)+' 块')
+    remove.dataset.uiTitle=remove.dataset.uiLabel='移除内容块'
     row.append(remove)
     return row
   }))
+  translate($('#blocks'))
 }
 function changed() { dirty=true; drawBlocks() }
 for (const type of ['paragraph','heading']) {
@@ -228,7 +213,7 @@ form.onsubmit=async e=>{
   if(submit.disabled)return
   submit.disabled=true
   form.inert=true
-  $('#status').textContent='正在保存…'
+  label($('#status'),'正在保存…')
   try {
     const meta=Object.fromEntries(new FormData(form))
     if (selectedRegionId && selectedRegionId!==originalMeta?.regionId) {
@@ -249,7 +234,7 @@ form.onsubmit=async e=>{
     dirty=false
     location.assign(result.url)
   } catch(error) {
-    $('#status').textContent='保存失败：'+error.message
+    showError(error)
     submit.disabled=false
     form.inert=false
   }
@@ -265,7 +250,7 @@ async function init() {
     for(const [key,value] of Object.entries(data.meta)) if(fields[key])fields[key].value=value
     blocks.push(...data.content.blocks)
     revision=data.revision
-    $('#editor-mode').textContent='编辑日记'
+    label($('#editor-mode'),'编辑日记')
   } else {
     fields.date.value=new Date().toLocaleDateString('sv-SE')
     blocks.push({type:'paragraph',text:''})
@@ -275,4 +260,14 @@ async function init() {
   setupRegionPicker(land)
   form.inert=false
 }
-init().catch(error=>{$('#status').textContent=error.message})
+function showError(error) {
+  const status=$('#status')
+  delete status.dataset.ui
+  status.dataset.error=error.message
+  status.textContent=errorText(error.message)
+}
+document.addEventListener('ui-language',()=>{
+  const status=$('#status')
+  if(status.dataset.error && !status.hasAttribute('data-ui')) status.textContent=errorText(status.dataset.error)
+})
+init().catch(showError)

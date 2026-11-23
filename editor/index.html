@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>日记编辑器 · 我的足迹</title><link rel="stylesheet" href="/styles/journal.css">
+<title data-ui="日记编辑器 · 我的足迹">日记编辑器 · 我的足迹</title><link rel="stylesheet" href="/styles/journal.css">
 <style>
   main{max-width:780px} h1{font-size:38px} fieldset{border:1px solid #354151;margin:20px 0;padding:18px}
   label{display:grid;gap:5px} input,textarea,button{font:inherit;color:inherit;background:#192432;border:1px solid #48566b;border-radius:4px;padding:8px}
@@ -29,17 +29,17 @@
   .add-blocks{border-top:1px dashed #48566b;padding:16px 0;margin:12px 0 24px}
   @media(hover:hover){.block:not(:hover):not(:focus-within) :is(.remove,.handle){opacity:0}}
   #status{color:#edc485} button[type=submit]{background:#33547a}
-</style></head><body><header><a href="/">← 返回地球仪</a><span id="editor-mode">新建日记</span></header>
-<main><form id="journal"><h1><input id="title" name="title" required aria-label="标题" placeholder="日记标题"></h1>
-<details id="location"><summary>日期与旅行地点</summary><fieldset><legend>旅行信息</legend><label>旅行日期<input name="date" type="date" required></label>
+</style></head><body><header><a href="/"><bdi data-ui="← 返回地球仪">← 返回地球仪</bdi></a><span id="editor-mode"><bdi data-ui="新建日记">新建日记</bdi></span><button type="button" data-language-toggle>English</button></header>
+<main><form id="journal"><h1><input id="title" name="title" required aria-label="标题" data-ui-label="标题" placeholder="日记标题" data-ui-placeholder="日记标题"></h1>
+<details id="location"><summary><bdi data-ui="日期与旅行地点">日期与旅行地点</bdi></summary><fieldset><legend><bdi data-ui="旅行信息">旅行信息</bdi></legend><label><bdi data-ui="旅行日期">旅行日期</bdi><input name="date" type="date" required></label>
 <div id="region-picker"><div class="fields">
-<label>国家<select id="country-picker"><option value="">请选择国家</option></select></label>
-<label id="admin1-field" hidden>省 / 州 / 一级行政区<select id="admin1-picker"></select></label>
-</div><output id="selection-result" aria-live="polite">尚未选择区域</output></div>
-<div id="region-globe" aria-label="区域高亮预览，可拖动旋转"></div><small id="preview-status" role="status"></small>
+<label><bdi data-ui="国家">国家</bdi><select id="country-picker"><option value="" data-ui="请选择国家">请选择国家</option></select></label>
+<label id="admin1-field" hidden><bdi data-ui="省 / 州 / 一级行政区">省 / 州 / 一级行政区</bdi><select id="admin1-picker"></select></label>
+</div><output id="selection-result" aria-live="polite"><bdi data-ui="尚未选择区域">尚未选择区域</bdi></output></div>
+<div id="region-globe" aria-label="区域高亮预览，可拖动旋转" data-ui-label="区域高亮预览，可拖动旋转"></div><small id="preview-status" role="status"></small>
 </fieldset></details>
-<div id="blocks" aria-label="正文"></div><div class="tools add-blocks" role="group" aria-label="添加内容块">
-<button type="button" id="image">＋ 图片</button><button type="button" id="paragraph">＋ 段落</button><button type="button" id="heading">＋ 小标题</button>
+<div id="blocks" aria-label="正文" data-ui-label="正文"></div><div class="tools add-blocks" role="group" aria-label="添加内容块" data-ui-label="添加内容块">
+<button type="button" id="image"><bdi data-ui="＋ 图片">＋ 图片</bdi></button><button type="button" id="paragraph"><bdi data-ui="＋ 段落">＋ 段落</bdi></button><button type="button" id="heading"><bdi data-ui="＋ 小标题">＋ 小标题</bdi></button>
 <input id="upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></div>
-<button type="submit">保存日记</button><p id="status" role="status"></p></form></main>
+<button type="submit"><bdi data-ui="保存日记">保存日记</bdi></button><p id="status" role="status"></p></form></main>
 <script type="module" src="./editor.js"></script></body></html>

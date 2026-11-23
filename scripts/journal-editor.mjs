@@ -17,7 +17,7 @@ function mediaPath(value) {
   return value
 }
 
-export function renderJournal(meta, content) {
+export function renderJournal(meta, content, legacy=false) {
   check(content.version === 1 && Array.isArray(content.blocks), '此正文版本无法编辑')
   const body = content.blocks.map(block => {
     if (['paragraph','heading'].includes(block.type)) {
@@ -32,10 +32,12 @@ export function renderJournal(meta, content) {
       : `<video controls playsinline preload="metadata" src="${src}"${block.poster ? ' poster="'+mediaPath(block.poster)+'"' : ''}></video>`
     return `<figure>${media}<figcaption>${escape(block.caption)}</figcaption></figure>`
   }).join('\n')
+  const header=legacy ? '<a href="../../">← 返回地球仪</a><span>足迹地球仪</span>' :
+    '<a href="../../" data-ui="← 返回地球仪">← 返回地球仪</a><span data-ui="足迹地球仪">足迹地球仪</span><button type="button" data-language-toggle>English</button>'
   return `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escape(meta.title)} · 我的足迹</title><link rel="stylesheet" href="../../styles/journal.css"></head>
-<body><header><a href="../../">← 返回地球仪</a><span>足迹地球仪</span></header>
+<title>${escape(meta.title)} · 我的足迹</title><link rel="stylesheet" href="../../styles/journal.css">${legacy?'':'<script type="module" src="../../i18n.js"></script>'}</head>
+<body><header>${header}</header>
 <main><article><p class="meta"><time>${escape(meta.date)}</time>　/　${escape(meta.placeName)}</p>
 <h1>${escape(meta.title)}</h1><section>${body}</section></article></main></body></html>\n`
 }
@@ -49,7 +51,7 @@ async function load(slug) {
     const data = await readFile(path,'utf8')
     return name === 'index.html' ? data.replaceAll('\r\n','\n') : JSON.parse(data)
   }))
-  check(html === renderJournal(meta,content), '阅读页包含手写修改，请在文件中编辑')
+  check(html === renderJournal(meta,content) || html === renderJournal(meta,content,true), '阅读页包含手写修改，请在文件中编辑')
   return {meta, content, revision:createHash('sha256').update(JSON.stringify([meta,content])).digest('hex')}
 }
 
@@ -132,7 +134,7 @@ export function journalEditor() {
         if (page) {
           const {meta,content} = await load(slug)
           res.setHeader('Content-Type','text/html; charset=utf-8')
-          return res.end(renderJournal(meta,content).replace('</header>',`<a href="/editor/?journal=${encodeURIComponent(slug)}">编辑日记</a></header>`))
+          return res.end(renderJournal(meta,content).replace('</header>',`<a data-ui="编辑日记" href="/editor/?journal=${encodeURIComponent(slug)}">编辑日记</a></header>`))
         }
         res.setHeader('Content-Type','application/json; charset=utf-8')
         if (req.method === 'GET' && slug) return res.end(JSON.stringify(await load(slug)))

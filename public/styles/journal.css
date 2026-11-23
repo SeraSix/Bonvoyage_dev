@@ -84,3 +84,5 @@ section p {
   color: #ced3d8;
   line-height: 2.1;
 }
+header { gap:10px; flex-wrap:wrap }
+header [data-language-toggle] { background:#192432; color:#dce6f4; border:1px solid #48566b; border-radius:5px; padding:5px 10px; cursor:pointer; font:13px system-ui }
