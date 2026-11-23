@@ -1,3 +1,6 @@
+import countries from '../data/regions/regions.json'
+import { createGlobe } from '../src/globe.js'
+
 const $ = selector => document.querySelector(selector)
 const form = $('#journal')
 const fields = form.elements
@@ -6,6 +9,64 @@ const api = '/api/editor/journals' + (slug ? '/' + encodeURIComponent(slug) : ''
 const blocks = []
 const uploads = new Map()
 let revision = '', dirty = false
+let selectedRegionId = ''
+
+function setupRegionPicker(land) {
+  const countrySelect = $('#country-picker')
+  const adminSelect = $('#admin1-picker')
+  const result = $('#selection-result')
+  const name = entry => entry.nameZh || entry.nameEn
+  let country
+  let globe, loading=false
+  const status=$('#preview-status')
+  function highlight(id) {
+    selectedRegionId=id
+    if (!globe)return
+    const matched=globe.highlightRegion(id)
+    status.textContent=id && !matched ? '此区域暂无匹配边界' : ''
+  }
+  async function openPreview() {
+    if (!$('#location').open || globe || loading)return
+    loading=true
+    status.textContent='正在加载地球仪…'
+    try {
+      globe=await createGlobe($('#region-globe'),[],null,land,'/globe/region-mask.png')
+      highlight(selectedRegionId)
+    } catch {
+      status.textContent='地球仪加载失败，请检查 WebGL 或刷新页面'
+    } finally { loading=false }
+  }
+  $('#location').addEventListener('toggle',openPreview)
+  openPreview()
+  for (const entry of countries) countrySelect.add(new Option(name(entry),entry.countryCode))
+
+  function show(region) {
+    highlight(region.regionId)
+    const labels = [name(country)]
+    if (country.selectionLevel === 'admin1') labels.push(name(region))
+    result.textContent = labels.join(' / ') + '（' + selectedRegionId + '）'
+  }
+  countrySelect.onchange = () => {
+    country = countries.find(entry => entry.countryCode === countrySelect.value)
+    highlight('')
+    adminSelect.replaceChildren(new Option('请选择一级行政区',''))
+    $('#admin1-field').hidden = country?.selectionLevel !== 'admin1'
+    result.textContent = '尚未选择区域'
+    if (!country) return
+    if (country.selectionLevel === 'country') {
+      show(country.regions[0])
+      return
+    }
+    for (const region of country.regions) adminSelect.add(new Option(name(region),region.regionId))
+    adminSelect.disabled = !country.regions.length
+    result.textContent = adminSelect.disabled ? '该国家或地区暂无一级行政区数据' : '请选择一级行政区'
+  }
+  adminSelect.onchange = () => {
+    const region = country.regions.find(entry => entry.regionId === adminSelect.value)
+    if (region) show(region)
+    else { highlight(''); result.textContent = '请选择一级行政区' }
+  }
+}
 
 function button(text, action) {
   const el = document.createElement('button')
@@ -177,7 +238,7 @@ function setupMap({points,regions}) {
   draw()
 }
 
-form.oninput=()=>{dirty=true}
+form.oninput=e=>{if (!e.target.closest('#region-picker')) dirty=true}
 form.addEventListener('invalid',e=>{
   const details=e.target.closest('details')
   if(details) details.open=true
@@ -226,7 +287,9 @@ async function init() {
     blocks.push({type:'paragraph',text:''})
   }
   drawBlocks()
-  setupMap(await (await fetch('/globe/land.json')).json())
+  const land=await (await fetch('/globe/land.json')).json()
+  setupRegionPicker(land)
+  setupMap(land)
   form.inert=false
 }
 init().catch(error=>{$('#status').textContent=error.message})

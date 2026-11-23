@@ -27,6 +27,8 @@ npm run dev
 
 ## 素材
 
+编辑器的区域预览使用 `public/globe/region-mask.png`。这张 4096 × 2048 等经纬度遮罩按像素中心扫描填充 Natural Earth 1:10m Admin 1 的多边形（含岛屿和内环）。它与 `land.json` 共用区域表顺序，须配套更新。红通道是从 1 起算的国家索引，绿、蓝通道组成从 1 起算的区域索引，0 表示背景。整国选择按国家通道匹配，省州选择按区域索引匹配。[Natural Earth 数据来源](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/)
+
 陆地点阵由 Natural Earth 1:10m Admin 1 的真实行政区多边形采样生成，每个采样点保留国家和省州归属。该地图数据属于公有领域。[Natural Earth 地图数据](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/)
 
 两篇示例日记为虚构旅行手记。洱海和丽江图片均为本项目原创风景插画，大理页的四秒 H.264 短片由洱海插画制作。所有媒体和地图点阵随项目提供。

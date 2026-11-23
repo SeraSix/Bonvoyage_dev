@@ -6,6 +6,12 @@
   label{display:grid;gap:5px} input,textarea,button{font:inherit;color:inherit;background:#192432;border:1px solid #48566b;border-radius:4px;padding:8px}
   input,textarea{box-sizing:border-box;width:100%} textarea{min-height:6em;resize:vertical} button{cursor:pointer}
   .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  #region-picker{margin:16px 0} #region-picker [hidden]{display:none}
+  #region-picker select{width:100%;font:inherit;color:inherit;background:#192432;border:1px solid #48566b;border-radius:4px;padding:8px}
+  #selection-result{display:block;margin-top:8px;color:#edc485}
+  #region-globe{height:clamp(300px,46vh,480px);touch-action:none;cursor:grab;background:#08121e}
+  #region-globe canvas{width:100%;height:100%;aspect-ratio:auto;cursor:inherit}
+  #region-globe:active{cursor:grabbing}
   .tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0} canvas{display:block;width:100%;aspect-ratio:2;touch-action:none;background:#08121e;cursor:crosshair}
   #title,.block input,.block textarea{background:transparent;border:0}
   #title{font-size:clamp(32px,5vw,52px);font-weight:700;padding:0}
@@ -27,7 +33,12 @@
 <main><form id="journal"><h1><input id="title" name="title" required aria-label="标题" placeholder="日记标题"></h1>
 <details id="location"><summary>日期与旅行地点</summary><fieldset><legend>旅行信息</legend><label>旅行日期<input name="date" type="date" required></label><p>点击地图定位，拖动图钉或输入坐标微调。</p>
 <canvas id="map" width="1000" height="500" aria-label="地点选择地图"></canvas><div class="tools"><button type="button" id="closer">放大地图</button><button type="button" id="farther">缩小地图</button></div>
-<div class="fields"><label>地名<input name="placeName" required></label><label>点亮地区编号<input name="regionId" list="regions" required placeholder="如 CN-YN"></label><datalist id="regions"></datalist>
+<div id="region-picker"><div class="fields">
+<label>国家<select id="country-picker"><option value="">请选择国家</option></select></label>
+<label id="admin1-field" hidden>省 / 州 / 一级行政区<select id="admin1-picker"></select></label>
+</div><output id="selection-result" aria-live="polite">尚未选择区域</output></div>
+<div id="region-globe" aria-label="区域高亮预览，可拖动旋转"></div><small id="preview-status" role="status"></small>
+<div class="fields"><label>地名<input name="placeName" required></label><label>日记保存用地区编号<input name="regionId" list="regions" required placeholder="如 CN-YN"></label><datalist id="regions"></datalist>
 <label>纬度<input name="latitude" type="number" min="-90" max="90" step="any" required></label><label>经度<input name="longitude" type="number" min="-180" max="180" step="any" required></label></div></fieldset></details>
 <div id="blocks" aria-label="正文"></div><div class="tools add-blocks" role="group" aria-label="添加内容块">
 <button type="button" id="image">＋ 图片</button><button type="button" id="paragraph">＋ 段落</button><button type="button" id="heading">＋ 小标题</button>

@@ -5,10 +5,13 @@ function position(lat, lon, radius=1) {
   const c = Math.cos(lat*rad)
   return new T.Vector3(radius*c*Math.sin(lon*rad), radius*Math.sin(lat*rad), radius*c*Math.cos(lon*rad))
 }
-export async function createGlobe(host, entries, select) {
+export async function loadLand() {
   const response = await fetch('./globe/land.json')
   if (!response.ok) throw Error('缺少地图点阵')
-  const {points,regions} = await response.json()
+  return response.json()
+}
+export async function createGlobe(host, entries, select, land, maskUrl) {
+  const {points,regions} = land || await loadLand()
   const renderer = new T.WebGLRenderer({alpha:true,antialias:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,2))
   host.append(renderer.domElement)
@@ -31,6 +34,53 @@ export async function createGlobe(host, entries, select) {
     vertexShader:'varying vec3 n; void main(){n=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying vec3 n; void main(){float r=pow(1.-max(normalize(n).z,0.),3.); gl_FragColor=vec4(vec3(.016,.041,.080)+r*vec3(.032,.14,.29),1.);}'
   }))
+  // The mask uses the same ordered region pairs as land.json. Red stores the
+  // one-based country index; green and blue store the one-based pair index.
+  const countryCodes = [...new Set(regions.map(pair=>pair[0]))]
+  let selection
+  if (maskUrl) {
+    const mask = await new T.TextureLoader().loadAsync(maskUrl)
+    mask.minFilter = mask.magFilter = T.NearestFilter
+    mask.generateMipmaps = false
+    const material = new T.ShaderMaterial({
+      uniforms:{mask:{value:mask}, country:{value:0}, subdivision:{value:0}},
+      vertexShader:`varying vec3 localPosition;
+        void main(){localPosition=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+      fragmentShader:`uniform sampler2D mask;
+        uniform float country, subdivision;
+        varying vec3 localPosition;
+        void main(){
+          vec3 p=normalize(localPosition);
+          vec2 uv=vec2(atan(p.x,p.z)/6.28318530718,asin(clamp(p.y,-1.0,1.0))/3.14159265359)+0.5;
+          vec3 id=floor(texture2D(mask,uv).rgb*255.0+0.5);
+          if(id.r!=country || (subdivision>0.0 && id.g*256.0+id.b!=subdivision)) discard;
+          gl_FragColor=vec4(1.0,0.71,0.28,1.0);
+        }`
+    })
+    selection = mesh(earth,new T.SphereGeometry(1.0005,96,64),material)
+    // Composite the continuous fill over the decorative land samples.
+    selection.renderOrder=2
+    selection.visible=false
+  }
+  function highlightRegion(id) {
+    if (!selection)return false
+    const i=regions.findIndex(pair=>pair.includes(id))
+    selection.visible=Boolean(id) && i>=0
+    if (selection.visible) {
+      const cc=regions[i][0], whole=id===cc
+      selection.material.uniforms.country.value=countryCodes.indexOf(cc)+1
+      selection.material.uniforms.subdivision.value=whole ? 0 : i+1
+      let x=0,z=0
+      for(let j=0;j<points.length;j+=3) {
+        if(!regions[points[j+2]].includes(id))continue
+        const p=position(points[j+1]/100,points[j]/100)
+        x+=p.x;z+=p.z
+      }
+      if(x || z) earth.rotation.y=-Math.atan2(x,z)
+    }
+    render()
+    return selection.visible
+  }
   const visited = new Set(entries.map(e=>e.regionId)), xyz=[], colors=[]
   const blue = new T.Color(), gold = new T.Color('#edc486')
   for(let i=0;i<points.length;i+=3) {
@@ -42,7 +92,7 @@ export async function createGlobe(host, entries, select) {
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-  const dots=new T.PointsMaterial({vertexColors:true,size:2,sizeAttenuation:false})
+  const dots=new T.PointsMaterial({vertexColors:true,size:2,sizeAttenuation:false,depthWrite:!selection})
   dots.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
       vec3 outward = normalize(normalMatrix * position);
@@ -119,6 +169,7 @@ export async function createGlobe(host, entries, select) {
     }
   }
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight
+    if(!w || !h)return
     const height=Math.max(3.02,2.74*h/w)
     camera.top=height/2; camera.bottom=-height/2; camera.right=height*w/h/2; camera.left=-camera.right
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);dots.size=Math.max(.85,Math.min(2.2,w/410));render()
@@ -175,5 +226,5 @@ export async function createGlobe(host, entries, select) {
   }
   host.onpointercancel=e=>{release(e);suppress=true;down=null}
   reset();resize();new ResizeObserver(resize).observe(host)
-  return {reset,zoomIn:()=>setZoom(camera.zoom*1.25),zoomOut:()=>setZoom(camera.zoom/1.25)}
+  return {reset,highlightRegion,zoomIn:()=>setZoom(camera.zoom*1.25),zoomOut:()=>setZoom(camera.zoom/1.25)}
 }
