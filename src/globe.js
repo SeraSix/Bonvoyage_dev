@@ -62,7 +62,7 @@ export async function createGlobe(host, entries, select, land, maskUrl) {
     selection.renderOrder=2
     selection.visible=false
   }
-  function highlightRegion(id) {
+  function highlightRegion(id, longitude) {
     if (!selection)return false
     const i=regions.findIndex(pair=>pair.includes(id))
     selection.visible=Boolean(id) && i>=0
@@ -70,13 +70,7 @@ export async function createGlobe(host, entries, select, land, maskUrl) {
       const cc=regions[i][0], whole=id===cc
       selection.material.uniforms.country.value=countryCodes.indexOf(cc)+1
       selection.material.uniforms.subdivision.value=whole ? 0 : i+1
-      let x=0,z=0
-      for(let j=0;j<points.length;j+=3) {
-        if(!regions[points[j+2]].includes(id))continue
-        const p=position(points[j+1]/100,points[j]/100)
-        x+=p.x;z+=p.z
-      }
-      if(x || z) earth.rotation.y=-Math.atan2(x,z)
+      if(Number.isFinite(longitude))earth.rotation.y=-longitude*rad
     }
     render()
     return selection.visible

@@ -1,4 +1,5 @@
 import countries from '../data/regions/regions.json'
+import locations from './region-locations.json'
 import { createGlobe } from '../src/globe.js'
 
 const $ = selector => document.querySelector(selector)
@@ -10,19 +11,23 @@ const blocks = []
 const uploads = new Map()
 let revision = '', dirty = false
 let selectedRegionId = ''
+let originalMeta, selectedPlaceName = ''
 
 function setupRegionPicker(land) {
   const countrySelect = $('#country-picker')
   const adminSelect = $('#admin1-picker')
   const result = $('#selection-result')
   const name = entry => entry.nameZh || entry.nameEn
+  const available = countries.map(entry=>({
+    ...entry, regions:entry.regions.filter(region=>Object.hasOwn(locations,region.regionId))
+  })).filter(entry=>entry.regions.length)
   let country
   let globe, loading=false
   const status=$('#preview-status')
   function highlight(id) {
     selectedRegionId=id
     if (!globe)return
-    const matched=globe.highlightRegion(id)
+    const matched=globe.highlightRegion(id,locations[id]?.[1])
     status.textContent=id && !matched ? '此区域暂无匹配边界' : ''
   }
   async function openPreview() {
@@ -38,19 +43,22 @@ function setupRegionPicker(land) {
   }
   $('#location').addEventListener('toggle',openPreview)
   openPreview()
-  for (const entry of countries) countrySelect.add(new Option(name(entry),entry.countryCode))
+  for (const entry of available) countrySelect.add(new Option(name(entry),entry.countryCode))
 
   function show(region) {
     highlight(region.regionId)
     const labels = [name(country)]
     if (country.selectionLevel === 'admin1') labels.push(name(region))
-    result.textContent = labels.join(' / ') + '（' + selectedRegionId + '）'
+    selectedPlaceName=labels.join(' / ')
+    result.textContent = selectedPlaceName + '（' + selectedRegionId + '）'
   }
   countrySelect.onchange = () => {
-    country = countries.find(entry => entry.countryCode === countrySelect.value)
+    country = available.find(entry => entry.countryCode === countrySelect.value)
     highlight('')
     adminSelect.replaceChildren(new Option('请选择一级行政区',''))
     $('#admin1-field').hidden = country?.selectionLevel !== 'admin1'
+    adminSelect.required=country?.selectionLevel === 'admin1'
+    countrySelect.required=true
     result.textContent = '尚未选择区域'
     if (!country) return
     if (country.selectionLevel === 'country') {
@@ -65,6 +73,21 @@ function setupRegionPicker(land) {
     const region = country.regions.find(entry => entry.regionId === adminSelect.value)
     if (region) show(region)
     else { highlight(''); result.textContent = '请选择一级行政区' }
+  }
+  countrySelect.required=true
+  if (originalMeta) {
+    const previous=available.find(entry=>entry.regions.some(r=>r.regionId===originalMeta.regionId))
+    if (previous) {
+      countrySelect.value=previous.countryCode
+      countrySelect.onchange()
+      if (previous.selectionLevel==='admin1') {
+        adminSelect.value=originalMeta.regionId
+        adminSelect.onchange()
+      }
+    } else {
+      countrySelect.required=false
+      result.textContent='保留原日记地点：'+originalMeta.placeName+'。可重新选择区域。'
+    }
   }
 }
 
@@ -193,52 +216,7 @@ $('#upload').onchange=e=>{
   changed()
 }
 
-// Use the same offline land samples as the globe, projected onto a flat map.
-function setupMap({points,regions}) {
-  const canvas=$('#map'), ctx=canvas.getContext('2d')
-  const {width:w,height:h}=canvas
-  let zoom=1, centerX=0, centerY=0
-  const wrap=lon=>((lon+540)%360)-180
-  function project(lon,lat) {
-    return [w/2+wrap(lon-centerX)*w*zoom/360,h/2-(lat-centerY)*h*zoom/180]
-  }
-  function draw() {
-    ctx.clearRect(0,0,w,h)
-    ctx.fillStyle='#5a98d1'
-    for(let i=0;i<points.length;i+=3) {
-      const [x,y]=project(points[i]/100,points[i+1]/100)
-      ctx.fillRect(x,y,2*zoom,2*zoom)
-    }
-    if(fields.longitude.value && fields.latitude.value) {
-      const [x,y]=project(+fields.longitude.value,+fields.latitude.value)
-      ctx.beginPath();ctx.arc(x,y,7,0,2*Math.PI);ctx.fillStyle='#ffd68b';ctx.fill()
-    }
-  }
-  function locate(e) {
-    const bounds=canvas.getBoundingClientRect()
-    const lon=wrap(centerX+((e.clientX-bounds.left)/bounds.width-.5)*360/zoom)
-    const lat=Math.max(-90,Math.min(90,centerY+(.5-(e.clientY-bounds.top)/bounds.height)*180/zoom))
-    fields.longitude.value=lon.toFixed(5)
-    fields.latitude.value=lat.toFixed(5)
-    dirty=true
-    draw()
-  }
-  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);locate(e)}
-  canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))locate(e)}
-  function scale(factor) {
-    zoom=Math.max(1,Math.min(64,zoom*factor))
-    centerX=zoom===1 ? 0 : +fields.longitude.value
-    centerY=zoom===1 ? 0 : +fields.latitude.value
-    draw()
-  }
-  $('#closer').onclick=()=>scale(2)
-  $('#farther').onclick=()=>scale(.5)
-  fields.longitude.oninput=fields.latitude.oninput=draw
-  for(const id of [...new Set(regions.flat())].filter(Boolean).sort()) $('#regions').append(new Option(id,id))
-  draw()
-}
-
-form.oninput=e=>{if (!e.target.closest('#region-picker')) dirty=true}
+form.oninput=()=>{dirty=true}
 form.addEventListener('invalid',e=>{
   const details=e.target.closest('details')
   if(details) details.open=true
@@ -253,8 +231,13 @@ form.onsubmit=async e=>{
   $('#status').textContent='正在保存…'
   try {
     const meta=Object.fromEntries(new FormData(form))
-    meta.latitude=Number(meta.latitude)
-    meta.longitude=Number(meta.longitude)
+    if (selectedRegionId && selectedRegionId!==originalMeta?.regionId) {
+      const [latitude,longitude]=locations[selectedRegionId]
+      Object.assign(meta,{regionId:selectedRegionId,placeName:selectedPlaceName,latitude,longitude})
+    } else {
+      const {regionId,placeName,latitude,longitude}=originalMeta
+      Object.assign(meta,{regionId,placeName,latitude,longitude})
+    }
     const body=new FormData()
     body.set('meta',JSON.stringify(meta))
     body.set('content',JSON.stringify({version:1,blocks}))
@@ -278,6 +261,7 @@ async function init() {
     const response=await fetch(api)
     const data=await response.json()
     if(!response.ok)throw Error(data.error)
+    originalMeta=data.meta
     for(const [key,value] of Object.entries(data.meta)) if(fields[key])fields[key].value=value
     blocks.push(...data.content.blocks)
     revision=data.revision
@@ -289,7 +273,6 @@ async function init() {
   drawBlocks()
   const land=await (await fetch('/globe/land.json')).json()
   setupRegionPicker(land)
-  setupMap(land)
   form.inert=false
 }
 init().catch(error=>{$('#status').textContent=error.message})
