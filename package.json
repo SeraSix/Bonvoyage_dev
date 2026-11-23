@@ -1,0 +1,14 @@
+{
+  "name": "travel-globe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/build-journal-index.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/build-journal-index.mjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {"three": "^0.180.0"},
+  "devDependencies": {"vite": "^7.0.0"}
+}

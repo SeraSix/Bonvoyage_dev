@@ -1,0 +1,86 @@
+﻿* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: #0e131b;
+  color: #ecebe7;
+  font-family: system-ui,"Microsoft YaHei",sans-serif;
+}
+
+header {
+  max-width: 1080px;
+  margin: auto;
+  padding: 25px clamp(20px,5vw,70px);
+  border-bottom: 1px solid #303640;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: #a1afbd;
+}
+
+a {
+  color: #d9bf8f;
+  text-decoration: none;
+}
+
+a:hover,a:focus-visible {
+  text-decoration: underline;
+}
+
+main {
+  width: min(900px,90vw);
+  margin: clamp(42px,7vw,90px) auto 90px;
+}
+
+.meta,figcaption {
+  font-size: 13px;
+  letter-spacing: .08em;
+  color: #b9a886;
+}
+
+h1,h2 {
+  font-family: Georgia,"Songti SC",SimSun,serif;
+}
+
+h1 {
+  font-size: clamp(34px,6vw,64px);
+  margin: 12px 0 32px;
+}
+
+figure {
+  margin: 32px 0;
+}
+
+img,video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+figcaption {
+  margin-top: 12px;
+  color: #9aa7b3;
+}
+
+section {
+  max-width: 640px;
+  margin: 44px auto;
+}
+
+h2 {
+  font-size: clamp(23px,4vw,32px);
+}
+
+section p {
+  font-size: 17px;
+  color: #ced3d8;
+  line-height: 2.1;
+}
