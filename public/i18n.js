@@ -1,4 +1,18 @@
-﻿const english = {
+const english = {
+  '旅行护照':'Travel passport','旅行印章':'Travel stamps',
+  '新建第一篇日记，收集第一枚印章。':'Write your first journal to collect a stamp.',
+  '创建账号':'Create account','返回登录':'Back to sign in','注册':'Sign up',
+  '请查收确认邮件，点击邮件中的链接完成注册。':'Check your inbox and follow the confirmation link.',
+  '网站暂未开放注册，请联系管理员。':'Registration is closed. Contact the administrator.',
+  '密码不符合要求，请使用更长、更复杂的密码。':'Choose a longer, stronger password.',
+  '请先通过确认邮件验证邮箱。':'Confirm your email before signing in.',
+  '确认邮件发送过于频繁，请稍后再试。':'Too many confirmation emails. Try again later.',
+  '此邮箱无法接收确认邮件，请联系管理员配置邮件服务。':'Email delivery is restricted. Contact the administrator.',
+  '注册失败，请检查邮箱、密码或联系管理员查看认证日志。':'Sign-up failed. Check your email and password, or ask the administrator to check the auth logs.',
+  '登录':'Sign in','退出登录':'Sign out','邮箱':'Email','密码':'Password','请先登录':'Please sign in',
+  '登录失败，请检查邮箱、密码和网络':'Check your email, password and connection.',
+  '退出失败，请重试':'Sign-out failed. Try again.','日记不可访问':'Journal unavailable.',
+  '媒体加载失败':'Media unavailable.','日记加载失败，请检查数据库配置':'Could not load journals. Check the database configuration.',
   '我的足迹':'My Footprints','足迹地球仪':'Travel Globe','个人旅行档案':'Personal travel archive',
   '拨动地球，重访旅途中的每一站。':'Spin the globe to revisit each stop along the way.',
   '旅行日记':'Journals','点亮地区':'Regions visited','日记索引':'Journal index',
@@ -7,8 +21,9 @@
   '复位地球仪':'Reset globe','地球仪在线':'Globe online','拖动旋转':'Drag to rotate','滚轮或双指缩放':'Scroll or pinch to zoom',
   '点击光点阅读':'Select a pin to read','＋ 新建日记':'+ New journal','地球仪加载失败，请刷新重试。':'Could not load the globe. Refresh to retry.',
   '← 返回地球仪':'← Back to globe','新建日记':'New journal','编辑日记':'Edit journal','标题':'Title','日记标题':'Journal title',
-  '日记编辑器 · 我的足迹':'Journal editor · My Footprints','我的足迹 · Travel Globe':'My Footprints · Travel Globe',
-  '日期与旅行地点':'Date and location','旅行信息':'Trip details','旅行日期':'Travel date','国家':'Country',
+  '日记编辑器 · BonVoyage':'Journal editor · BonVoyage','我的足迹 · Travel Globe':'My Footprints · Travel Globe',
+  '日期与旅行地点':'Date and location','旅行信息':'Trip details','旅行日期':'Travel date','国家':'Country','印章设计':'Stamp design',
+  '图案':'Shape','墨色':'Color','边框':'Border','旅行地':'Destination',
   '请选择国家':'Choose a country','省 / 州 / 一级行政区':'Province, state or region','请选择一级行政区':'Choose a province, state or region',
   '尚未选择区域':'No region selected','区域高亮预览，可拖动旋转':'Selected region on the globe. Drag to rotate.',
   '正文':'Journal body','添加内容块':'Add a block','＋ 图片':'+ Image','＋ 段落':'+ Paragraph','＋ 小标题':'+ Heading',
@@ -60,7 +75,7 @@ function apply() {
   document.documentElement.lang=language==='en'?'en':'zh-CN'
   translate()
   const heading=document.querySelector('article h1')
-  if (heading) document.title=heading.textContent+' · '+t('我的足迹')
+  if (heading) document.title=heading.textContent+' · BonVoyage'
   toggle.textContent=language==='en'?'中文':'English'
   toggle.lang=language==='en'?'zh-CN':'en'
   document.dispatchEvent(new Event('ui-language'))

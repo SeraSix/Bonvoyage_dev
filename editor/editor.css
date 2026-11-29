@@ -1,0 +1,37 @@
+.editor-sheet{width:min(1120px,calc(100% - 32px));padding:clamp(16px,3vw,38px)}
+#journal{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,32%);gap:clamp(16px,3vw,40px);align-items:start}
+.writing{min-width:0}.writing h1{margin:0 0 18px}
+#title,.block input,.block textarea{border:0;background:transparent}
+#title{font:inherit;letter-spacing:inherit;padding:6px}
+#location{min-width:0;background:#f7f6ee;border:1px solid var(--line);border-radius:8px;padding:15px}
+summary{cursor:pointer;font-weight:650}#place-summary{display:block;color:var(--muted);font-weight:400;margin-top:4px}
+fieldset{border:0;margin:12px 0 0;padding:0;min-width:0}legend{position:absolute;clip-path:inset(50%)}
+.fields,label{display:grid;gap:6px}.fields{margin:10px 0;gap:10px}
+#selection-result,#preview-status,#status{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#stamp-preview{text-align:center;margin-top:18px}#stamp-preview:empty{display:none}
+#motif-picker{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+#motif-picker summary{padding:9px 10px}
+#current-motif{display:inline-flex;vertical-align:middle;align-items:center;gap:6px;margin-inline-start:4px;font-size:14px;color:var(--stamp-ink)}
+.stamp-tabs{display:flex;margin:0 6px 8px;background:var(--page);border-radius:8px;padding:3px}
+.stamp-tabs button{flex:1;border:0;padding:5px;font-size:13px}
+.stamp-tabs [aria-selected=true]{background:var(--paper);box-shadow:0 1px 3px #0002;font-weight:650}
+#motif-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0 6px 6px}
+#motif-grid[aria-labelledby=stampBorderId]{grid-template-columns:repeat(3,minmax(0,1fr))}
+#motif-grid button{position:relative;display:grid;place-items:center;gap:3px;min-height:48px;padding:4px 1px;color:var(--stamp-ink);font-size:11px;overflow-wrap:anywhere}
+#motif-grid svg{height:23px;max-width:100%}
+#motif-grid [aria-pressed=true]{background:color-mix(in srgb,var(--stamp-ink) 8%,var(--paper));border-color:currentColor}
+#motif-grid [aria-pressed=true]::after{content:'✓';position:absolute;top:0;right:2px}
+.ink-swatch{width:21px;height:21px;border-radius:50%}
+#motif-picker .stamp-mini{color:var(--stamp-ink);width:38px;height:29px;padding:2px;border-width:1px;outline-offset:-3px}
+#motif-picker .stamp-mini svg{height:17px}
+#region-globe{height:clamp(185px,22vw,245px);touch-action:none;cursor:grab}#region-globe canvas{width:100%;height:100%;display:block}
+.block{position:relative;padding:4px 28px;border-radius:6px}.block:focus-within,.block:hover{background:#f5f3ea}
+.block textarea{resize:vertical;field-sizing:content;min-height:3em;font:18px/1.8 Georgia,"Songti SC",serif}
+.block .heading{font-size:24px;font-weight:bold}.block .caption{font-size:13px;color:var(--muted)}
+.block img,.block video{max-height:380px;object-fit:contain}
+.handle,.remove{position:absolute;top:8px;padding:0;width:26px;height:32px;background:transparent;color:var(--muted);border:0;font-size:20px}
+.handle{left:0;cursor:grab;touch-action:none;user-select:none}.remove{right:0}.dragging{opacity:.55}
+.drop-line{position:fixed;height:3px;background:var(--purple);pointer-events:none;display:none;z-index:2}
+.add-blocks{display:flex;flex-wrap:wrap;gap:6px;border-top:1px dashed var(--line);padding:14px 0;margin:16px 0}
+@media(hover:hover){.block:not(:hover):not(:focus-within) :is(.remove,.handle){opacity:0}}
+@media(max-width:740px){#journal{display:flex;flex-direction:column}#location{order:-1}.writing,#location{width:100%}}

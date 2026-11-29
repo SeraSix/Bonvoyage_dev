@@ -1,4 +1,4 @@
-# 足迹地球仪 · Travel Globe
+# BonVoyage
 
 使用 Vite、原生 JavaScript 和 Three.js 构建的静态旅行日记。地球仪从东亚开始，左右拖动可旋转球体。点击金色光点、地点标签或左侧日记标题均可阅读全文。
 
@@ -11,21 +11,15 @@ npm install
 npm run dev
 ```
 
-访问终端显示的本地网址。`npm run build` 生成 `dist/`，用 `npm run preview` 可预览构建结果。将整个 `dist/` 的内容部署到静态站点根目录或 GitHub Pages 项目子目录即可。
+访问终端显示的地址。云端日记使用 Supabase 邮箱密码登录、Postgres 行级权限和私有 Storage。每个账号的首页只读取本人日记元数据，进入阅读页后加载正文和媒体。
 
-## 新增日记
+## 初始化与上线
 
-本机运行 `npm run dev` 后，可从首页右上角点击「新建日记」，也可直接打开开发服务的 `/editor/`。在「日期与旅行地点」选择国家，按需再选省或州。预览地球仪会填充所选区域。新日记自动使用区域名称和区域内部的代表坐标；编辑旧日记时，保留同一区域已有的具体地名和经纬度。每次提交上限为 32 MB。
-
-编辑器将完整地区目录与 `editor/region-locations.json` 取交集。该表从实际遮罩取样：国家至少覆盖 128 个像素，一级区域至少覆盖 32 个像素，且须有距背景至少 2 像素的内部点。表中的经纬度来自距区域外部最远的像素中心。更新遮罩时应同步更新此表。
-
-本地编辑器以 `meta.json` 和 `content.json` 为源文件，保存时生成 `index.html` 并更新首页索引。提交日记时将整个文件夹加入 Git。生产构建只发布阅读页面和静态资源。手写页面仍可按下面的步骤添加；缺少可编辑正文、遇到未知内容块或阅读页已被手工修改时，编辑器会保留原文件。
-
-1. 复制 `public/journals/` 中的一个日记文件夹，给副本起一个唯一的名字，例如 `2027-02-01-brussels`。
-2. 修改 `meta.json` 的标题、日期、地名、地区编号和经纬度。在 `index.html` 编写正文，把素材放入同级 `media/`，用 `./media/文件名` 引用。保留指向 `../../` 的返回链接。
-3. 重启开发服务或运行 `npm run build`。索引自动生成，目录名决定日记网址。
-
-省州使用 ISO 3166-2 编号，如云南 `CN-YN`；国家使用两位国家代码，如比利时 `BE`。经纬度为十进制度数，南纬和西经使用负数。每个文件夹独立生成地点光点，相同地区编号共用区域高亮。
+1. 在 BonVoyage 的 Supabase SQL Editor 中运行仓库里的 `supabase/setup.sql` 一次，创建日记表、私有桶和访问策略。
+2. 如需自助注册，启用 Authentication 的 Allow new users to sign up，配置自定义 SMTP，并在 URL Configuration 中填写正式站点地址。用户从登录页点击「创建账号」并验证邮箱。仅限邀请时可关闭公开注册，在 Users 页面创建账号。生产前端只使用项目 URL 和 publishable key。
+3. 本地分别登录 A、B。A 保存一篇带图日记，B 应无法从首页、A 的阅读页或编辑页获取它；用 B 的认证会话直接下载 A 的媒体也应被拒绝。切回 A 应能正常编辑。
+4. 运行 `npm run build`，用 `npm run preview` 在本机预览 `/BonVoyage/`。将 `dist/` 里面的文件上传至 GitHub 的 `BonVoyage` 仓库根目录，在 Settings → Pages 选择从 `main` 分支的 `/(root)` 发布。正式网址为 `https://你的用户名.github.io/BonVoyage/`。在 Supabase 的 Redirect URLs 中添加完整网址。
+5. 新版的构建只发布应用和地图。旧版日记保存在本地 `public/journals/`，需要指定归属账号后再迁移。曾公开发布的副本或旧部署须单独处理。
 
 ## 素材
 

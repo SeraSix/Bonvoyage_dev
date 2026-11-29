@@ -1,33 +1,62 @@
 import './home.css'
 import { label } from '../public/i18n.js'
 import { createGlobe } from './globe.js'
+import { makeStamp } from './stamp.js'
+import { displayPlaceName } from './place-name.js'
+
+import { cloud, requireUser, journalUrl } from './cloud.js'
 
 async function start() {
-  if (import.meta.env.DEV && ['localhost','127.0.0.1','[::1]'].includes(location.hostname)) {
-    const link = document.createElement('a')
-    link.href = '/editor/'
-    label(link,'＋ 新建日记')
-    document.querySelector('.head-right').replaceChildren(link)
+  document.querySelector('.viewer').open = !matchMedia('(max-width:740px)').matches
+  await requireUser()
+  const link=document.createElement('a')
+  link.href=import.meta.env.BASE_URL+'editor/'
+  label(link,'＋ 新建日记')
+  link.className = 'primary'
+  const logout=document.createElement('button')
+  label(logout,'退出登录')
+  logout.onclick=async ()=>{
+    const {error}=await cloud.auth.signOut({scope:'local'})
+    if(error)label(logout,'退出失败，请重试')
   }
-  const response = await fetch('./journals/index.json')
-  if (!response.ok) throw Error('日记索引加载失败')
-  const entries = await response.json()
+  document.querySelector('.head-right').replaceChildren(link,logout)
+  const {data,error}=await cloud.from('journals').select('id,meta')
+  if(error)throw Error('日记加载失败，请检查数据库配置')
+  const entries=data.map(row=>({...row.meta,url:journalUrl(row.id)})).sort((a,b)=>b.date.localeCompare(a.date))
   const pad = n => String(n).padStart(2,'0')
   document.querySelector('#count').textContent = pad(entries.length)
   document.querySelector('#regions').textContent = pad(new Set(entries.map(e=>e.regionId)).size)
-  for (const [i,entry] of entries.entries()) {
+  if (!entries.length) label(document.querySelector('#archive-status'),'新建第一篇日记，收集第一枚印章。')
+  const list = document.querySelector('#list')
+  const updateStamps = entries.map(entry => {
     const link = document.createElement('a')
-    link.className = 'row'
+    link.className = 'entry'
     link.href = entry.url
-    link.innerHTML = '<span class="num"></span><div><strong></strong><small></small></div><span class="arrow">↗</span>'
-    link.querySelector('.num').textContent = pad(i+1)
-    link.querySelector('strong').textContent = entry.title
-    link.querySelector('small').textContent = entry.placeName + '  /  ' + entry.date.replaceAll('-','.')
-    document.querySelector('#list').append(link)
+    const title=document.createElement('strong'), date=document.createElement('time')
+    title.textContent=entry.title
+    date.dateTime=date.textContent=entry.date
+    list.append(link)
+    return () => {
+      const place = displayPlaceName(entry)
+      link.setAttribute('aria-label',[entry.title,place,entry.date].join(' · '))
+      link.replaceChildren(makeStamp(entry,place),title,date)
+    }
+  })
+  function refreshPlaces() {
+    for (const update of updateStamps) update()
   }
-  const globe = await createGlobe(document.querySelector('#globe'), entries, entry => location.assign(entry.url))
+  refreshPlaces()
+  document.addEventListener('ui-language',refreshPlaces)
+  const host=document.querySelector('#globe')
+  let globe
+  try { globe=await createGlobe(host,entries,entry=>location.assign(entry.url)) }
+  catch {
+    label(host,'地球仪加载失败，请检查 WebGL 或刷新页面')
+    document.querySelector('.view-controls').hidden=true
+    return
+  }
   document.querySelector('#reset').onclick = globe.reset
   document.querySelector('#zoom-in').onclick = globe.zoomIn
   document.querySelector('#zoom-out').onclick = globe.zoomOut
 }
-start().catch(e => { label(document.querySelector('#globe'),'地球仪加载失败，请刷新重试。'); console.error(e) })
+start().catch(e => { label(document.querySelector('#archive-status'),e.message); console.error(e) })

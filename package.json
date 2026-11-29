@@ -1,14 +1,17 @@
 {
-  "name": "travel-globe",
+  "name": "bonvoyage",
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "node scripts/build-journal-index.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/build-journal-index.mjs",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "vite build --base=/BonVoyage/",
+    "preview": "vite preview --base=/BonVoyage/"
   },
-  "dependencies": {"three": "^0.180.0"},
-  "devDependencies": {"vite": "^7.0.0"}
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  }
 }

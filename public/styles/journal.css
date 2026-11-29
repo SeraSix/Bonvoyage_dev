@@ -1,88 +1,18 @@
-﻿* {
-  box-sizing: border-box;
-}
-
-html {
-  color-scheme: dark;
-}
-
-body {
-  margin: 0;
-  background: #0e131b;
-  color: #ecebe7;
-  font-family: system-ui,"Microsoft YaHei",sans-serif;
-}
-
-header {
-  max-width: 1080px;
-  margin: auto;
-  padding: 25px clamp(20px,5vw,70px);
-  border-bottom: 1px solid #303640;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 14px;
-  color: #a1afbd;
-}
-
-a {
-  color: #d9bf8f;
-  text-decoration: none;
-}
-
-a:hover,a:focus-visible {
-  text-decoration: underline;
-}
-
-main {
-  width: min(900px,90vw);
-  margin: clamp(42px,7vw,90px) auto 90px;
-}
-
-.meta,figcaption {
-  font-size: 13px;
-  letter-spacing: .08em;
-  color: #b9a886;
-}
-
-h1,h2 {
-  font-family: Georgia,"Songti SC",SimSun,serif;
-}
-
-h1 {
-  font-size: clamp(34px,6vw,64px);
-  margin: 12px 0 32px;
-}
-
-figure {
-  margin: 32px 0;
-}
-
-img,video {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 4px;
-}
-
-figcaption {
-  margin-top: 12px;
-  color: #9aa7b3;
-}
-
-section {
-  max-width: 640px;
-  margin: 44px auto;
-}
-
-h2 {
-  font-size: clamp(23px,4vw,32px);
-}
-
-section p {
-  font-size: 17px;
-  color: #ced3d8;
-  line-height: 2.1;
-}
-header { gap:10px; flex-wrap:wrap }
-header [data-language-toggle] { background:#192432; color:#dce6f4; border:1px solid #48566b; border-radius:5px; padding:5px 10px; cursor:pointer; font:13px system-ui }
+@import './passport.css';
+header{font-size:14px}
+header a:hover{text-decoration:underline}
+main{width:min(840px,calc(100% - 32px));margin:clamp(24px,5vw,64px) auto 70px}
+article,main:has(>h1):has(>form){background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(20px,5vw,64px)}
+article{display:flow-root;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.15;letter-spacing:-.035em;margin:14px 0 32px}
+h2{font-size:clamp(24px,3vw,32px)}
+.meta,figcaption{font-size:13px;color:var(--muted)}
+.meta{border-bottom:1px dashed var(--line);padding-bottom:14px}
+article p:not(.meta){font:18px/1.85 Georgia,"Songti SC",serif}
+article .stamp{float:right;margin:0 0 14px 18px}
+figure{margin:28px 0}
+img,video{display:block;width:100%;height:auto;border-radius:5px}
+figcaption{margin-top:8px}
+main:has(>h1):has(>form){max-width:460px}
+label{display:grid;gap:6px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:6px;background:#fffefa;padding:9px}

@@ -1,18 +1,26 @@
+import { cloud, requireUser, getJournal, journalUrl, media, downloadMedia } from '../src/cloud.js'
 import countries from '../data/regions/regions.json'
 import { t, language, label, translate, errorText } from '../public/i18n.js'
 import locations from './region-locations.json'
 import { createGlobe } from '../src/globe.js'
+import { makeStamp, motifIcon, resolveStamp } from '../src/stamp.js'
+import { stampMotifs } from '../src/stamp-motifs.js'
+import { stampColors, stampBorders } from '../src/stamp-styles.js'
 
 const $ = selector => document.querySelector(selector)
 const form = $('#journal')
 const fields = form.elements
 const slug = new URLSearchParams(location.search).get('journal')
-const api = '/api/editor/journals' + (slug ? '/' + encodeURIComponent(slug) : '')
+const journalId=slug || crypto.randomUUID()
+const previews=new Map()
+let user
 const blocks = []
 const uploads = new Map()
 let revision = '', dirty = false
 let selectedRegionId = ''
 let originalMeta, selectedPlaceName = ''
+const stampOptions = { stampMotifId: stampMotifs, stampColorId: stampColors, stampBorderId: stampBorders }
+const stampSelection = {}
 
 function setupRegionPicker(land) {
   const countrySelect = $('#country-picker')
@@ -23,7 +31,7 @@ function setupRegionPicker(land) {
     ...entry, regions:entry.regions.filter(region=>Object.hasOwn(locations,region.regionId))
   })).filter(entry=>entry.regions.length)
   let country
-  let globe, loading=false
+  let globe, previewInk, loading=false
   const status=$('#preview-status')
   function highlight(id) {
     selectedRegionId=id
@@ -36,17 +44,99 @@ function setupRegionPicker(land) {
     loading=true
     label(status,'正在加载地球仪…')
     try {
-      globe=await createGlobe($('#region-globe'),[],null,land,'/globe/region-mask.png')
+      globe=await createGlobe($('#region-globe'),[],null,land,import.meta.env.BASE_URL+'globe/region-mask.png')
+      globe.setHighlightInk(previewInk)
       highlight(selectedRegionId)
     } catch {
       label(status,'地球仪加载失败，请检查 WebGL 或刷新页面')
     } finally { loading=false }
   }
   $('#location').addEventListener('toggle',openPreview)
+  $('#location').open=!matchMedia('(max-width:740px)').matches
   openPreview()
   country=available.find(c=>c.regions.some(r=>r.regionId===originalMeta?.regionId))
   let region=country?.regions.find(r=>r.regionId===originalMeta.regionId)
   let legacy=Boolean(originalMeta && !country)
+  const picker = $('#motif-picker')
+  const summary = picker.querySelector('summary')
+  const grid = $('#motif-grid')
+  const tabs = [...picker.querySelectorAll('[role=tab]')]
+  let activeTab = tabs[0]
+  for (const key of Object.keys(stampOptions)) {
+    if (originalMeta?.[key]) stampSelection[key] = originalMeta[key]
+  }
+  if (!slug) stampSelection.stampColorId = 'indigo'
+
+  function miniature(motif, border) {
+    const icon = document.createElement('span')
+    icon.className = 'stamp stamp-mini ' + border.className
+    icon.append(motifIcon(motif))
+    return icon
+  }
+  function refreshStamp() {
+    const place = region ? name(region) : legacy ? originalMeta.placeName : t('旅行地')
+    const meta = { regionId: region?.regionId, placeName: '', ...stampSelection }
+    if (legacy) Object.assign(meta, { regionId: originalMeta.regionId, placeName: originalMeta.placeName })
+    const { motif, ink, border } = resolveStamp(meta)
+    if (ink !== previewInk) {
+      previewInk = ink
+      globe?.setHighlightInk(ink)
+    }
+    const motifName = item => language === 'en' ? item.en : item.label
+    picker.style.setProperty('--stamp-ink', ink)
+    $('#current-motif').replaceChildren(miniature(motif, border), motifName(motif))
+    $('#stamp-preview').replaceChildren(makeStamp(meta, place))
+    for (const tab of tabs) {
+      tab.setAttribute('aria-selected', String(tab === activeTab))
+      tab.tabIndex = tab === activeTab ? 0 : -1
+    }
+    const key = activeTab.id
+    grid.setAttribute('aria-labelledby', key)
+    grid.replaceChildren(...stampOptions[key].map((item, index) => {
+      const option = button('', () => {
+        stampSelection[key] = item.id
+        dirty = true
+        refreshStamp()
+        grid.children[index].focus({preventScroll:true})
+      })
+      let icon, selected
+      if (key === 'stampColorId') {
+        icon = document.createElement('span')
+        icon.className = 'ink-swatch'
+        icon.style.backgroundColor = item.hex
+        selected = item.hex === ink
+      } else if (key === 'stampBorderId') {
+        icon = miniature(motif, item)
+        selected = item.id === border.id
+      } else {
+        icon = motifIcon(item)
+        selected = item.id === motif.id
+      }
+      option.setAttribute('aria-pressed', String(selected))
+      option.append(icon, motifName(item))
+      return option
+    }))
+  }
+  tabs.forEach((tab, index) => {
+    tab.onclick = () => {
+      activeTab = tab
+      refreshStamp()
+    }
+    tab.onkeydown = event => {
+      const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[event.key]
+      if (next === undefined) return
+      event.preventDefault()
+      const target = tabs[(next + tabs.length) % tabs.length]
+      target.click()
+      target.focus()
+    }
+  })
+  picker.addEventListener('keydown', event => {
+    if (picker.open && event.key === 'Escape') {
+      picker.open = false
+      summary.focus()
+    }
+  })
   function refresh() {
     const options=(entries,prompt)=>[new Option(t(prompt),''),...entries.map(e=>new Option(name(e),e.countryCode ?? e.regionId))]
     countrySelect.replaceChildren(...options(available,'请选择国家'))
@@ -64,6 +154,9 @@ function setupRegionPicker(land) {
     } else {
       result.textContent=legacy ? t('保留原日记地点')+' · '+originalMeta.placeName : t(country?'请选择一级行政区':'尚未选择区域')
     }
+    const place=region ? name(region) : legacy ? originalMeta.placeName : ''
+    $('#place-summary').textContent=place
+    refreshStamp()
   }
   function select() { highlight(region?.regionId || ''); refresh() }
   countrySelect.onchange=()=>{
@@ -167,7 +260,7 @@ function drawBlocks() {
       field('text',block.type === 'heading' ? '小标题' : '段落',block.type === 'paragraph')
     } else {
       const media = document.createElement(block.type === 'video' ? 'video' : 'img')
-      media.src = uploads.get(block.upload)?.url || '/journals/'+encodeURIComponent(slug)+'/'+block.src
+      media.src = uploads.get(block.upload)?.url || previews.get(block.src)
       media.controls = true
       row.append(media)
       if (block.type === 'image') field('alt','图片描述')
@@ -223,16 +316,34 @@ form.onsubmit=async e=>{
       const {regionId,placeName,latitude,longitude}=originalMeta
       Object.assign(meta,{regionId,placeName,latitude,longitude})
     }
-    const body=new FormData()
-    body.set('meta',JSON.stringify(meta))
-    body.set('content',JSON.stringify({version:1,blocks}))
-    body.set('revision',revision)
-    for(const [key,{file}] of uploads) body.set(key,file)
-    const response=await fetch(api,{method:slug?'PUT':'POST',body})
-    const result=await response.json()
-    if(!response.ok)throw Error(result.error)
+    Object.assign(meta, stampSelection)
+    if (!slug) {
+      const { motif, border } = resolveStamp(meta)
+      meta.stampMotifId = motif.id
+      meta.stampBorderId = border.id
+    }
+    const savedBlocks=[]
+    for(const block of blocks) {
+      if(!block.upload){savedBlocks.push(block);continue}
+      const upload=uploads.get(block.upload)
+      const path=user.id+'/'+journalId+'/'+block.upload
+      if(!upload.stored) {
+        const {error}=await media.upload(path,upload.file,{contentType:upload.file.type})
+        if(error)throw error
+        upload.stored=true
+      }
+      const {upload:unused,...saved}=block
+      savedBlocks.push({...saved,src:path})
+    }
+    const values={meta,blocks:savedBlocks,revision:slug?revision+1:1}
+    const table=cloud.from('journals')
+    const query=slug ? table.update(values).eq('id',slug).eq('revision',revision)
+                     : table.insert({...values,id:journalId})
+    const {data,error}=await query.select('id').maybeSingle()
+    if(error)throw error
+    if(!data)throw Error('日记已更新，请重新载入')
     dirty=false
-    location.assign(result.url)
+    location.assign(journalUrl(journalId))
   } catch(error) {
     showError(error)
     submit.disabled=false
@@ -242,13 +353,15 @@ form.onsubmit=async e=>{
 
 async function init() {
   form.inert=true
+  user=await requireUser()
   if(slug) {
-    const response=await fetch(api)
-    const data=await response.json()
-    if(!response.ok)throw Error(data.error)
+    const data=await getJournal(slug)
     originalMeta=data.meta
     for(const [key,value] of Object.entries(data.meta)) if(fields[key])fields[key].value=value
-    blocks.push(...data.content.blocks)
+    blocks.push(...data.blocks)
+    for(const block of blocks) if(block.src && !previews.has(block.src)) {
+      previews.set(block.src,await downloadMedia(block.src))
+    }
     revision=data.revision
     label($('#editor-mode'),'编辑日记')
   } else {
@@ -256,7 +369,7 @@ async function init() {
     blocks.push({type:'paragraph',text:''})
   }
   drawBlocks()
-  const land=await (await fetch('/globe/land.json')).json()
+  const land=await (await fetch(import.meta.env.BASE_URL+'globe/land.json')).json()
   setupRegionPicker(land)
   form.inert=false
 }
