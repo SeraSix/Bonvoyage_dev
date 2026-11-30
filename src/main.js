@@ -4,7 +4,7 @@ import { createGlobe } from './globe.js'
 import { makeStamp } from './stamp.js'
 import { displayPlaceName } from './place-name.js'
 
-import { cloud, requireUser, journalUrl } from './cloud.js'
+import { auth, db, requireUser, journalUrl } from './cloud.js'
 
 async function start() {
   document.querySelector('.viewer').open = !matchMedia('(max-width:740px)').matches
@@ -16,11 +16,13 @@ async function start() {
   const logout=document.createElement('button')
   label(logout,'退出登录')
   logout.onclick=async ()=>{
-    const {error}=await cloud.auth.signOut({scope:'local'})
-    if(error)label(logout,'退出失败，请重试')
+    try {
+      await auth.signOut()
+      location.replace(import.meta.env.BASE_URL+'login/')
+    } catch { label(logout,'退出失败，请重试') }
   }
   document.querySelector('.head-right').replaceChildren(link,logout)
-  const {data,error}=await cloud.from('journals').select('id,meta')
+  const {data,error}=await db.from('journals').select('id,meta')
   if(error)throw Error('日记加载失败，请检查数据库配置')
   const entries=data.map(row=>({...row.meta,url:journalUrl(row.id)})).sort((a,b)=>b.date.localeCompare(a.date))
   const pad = n => String(n).padStart(2,'0')

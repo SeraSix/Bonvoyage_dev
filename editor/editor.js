@@ -1,4 +1,4 @@
-import { cloud, requireUser, getJournal, journalUrl, media, downloadMedia } from '../src/cloud.js'
+import { db, requireUser, getJournal, journalUrl, media, downloadMedia } from '../src/cloud.js'
 import countries from '../data/regions/regions.json'
 import { t, language, label, translate, errorText } from '../public/i18n.js'
 import locations from './region-locations.json'
@@ -336,7 +336,7 @@ form.onsubmit=async e=>{
       savedBlocks.push({...saved,src:path})
     }
     const values={meta,blocks:savedBlocks,revision:slug?revision+1:1}
-    const table=cloud.from('journals')
+    const table=db.from('journals')
     const query=slug ? table.update(values).eq('id',slug).eq('revision',revision)
                      : table.insert({...values,id:journalId})
     const {data,error}=await query.select('id').maybeSingle()

@@ -2,6 +2,7 @@
 <body><header>BonVoyage<button type="button" data-language-toggle>English</button></header><main>
 <h1 data-ui="登录">登录</h1><form><p><label><span data-ui="邮箱">邮箱</span> <input name="email" type="email" autocomplete="username" required></label></p>
 <p><label><span data-ui="密码">密码</span> <input name="password" type="password" autocomplete="current-password" required></label></p>
+<p id="verification" hidden><label><span data-ui="邮箱验证码">邮箱验证码</span> <input name="code" autocomplete="one-time-code" inputmode="numeric" disabled></label></p>
 <button type="submit" data-ui="登录">登录</button>
 <button type="button" id="switch-mode" data-ui="创建账号">创建账号</button>
 <p role="status"></p></form></main><script type="module" src="./login.js"></script></body></html>

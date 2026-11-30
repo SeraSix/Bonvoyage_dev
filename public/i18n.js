@@ -1,4 +1,5 @@
 const english = {
+  '邮箱验证码':'Email verification code','验证邮箱':'Verify email','请输入邮箱收到的验证码':'Enter the code sent to your email.',
   '旅行护照':'Travel passport','旅行印章':'Travel stamps',
   '新建第一篇日记，收集第一枚印章。':'Write your first journal to collect a stamp.',
   '创建账号':'Create account','返回登录':'Back to sign in','注册':'Sign up',

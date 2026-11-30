@@ -2,24 +2,15 @@
 
 使用 Vite、原生 JavaScript 和 Three.js 构建的静态旅行日记。地球仪从东亚开始，左右拖动可旋转球体。点击金色光点、地点标签或左侧日记标题均可阅读全文。
 
-## 本地运行
+## 本地运行与发布
 
-使用 Node.js 22.12 或更新版本，在项目根目录运行：
+使用 Node.js 22.12 或更新版本。在项目根目录的 `.env.local` 中设置 `VITE_CLOUDBASE_ENV_ID`、`VITE_CLOUDBASE_REGION` 和 `VITE_CLOUDBASE_PUBLISHABLE_KEY`。最后一项使用环境的浏览器公开密钥。
 
-```sh
-npm install
-npm run dev
-```
-
-访问终端显示的地址。云端日记使用 Supabase 邮箱密码登录、Postgres 行级权限和私有 Storage。每个账号的首页只读取本人日记元数据，进入阅读页后加载正文和媒体。
-
-## 初始化与上线
-
-1. 在 BonVoyage 的 Supabase SQL Editor 中运行仓库里的 `supabase/setup.sql` 一次，创建日记表、私有桶和访问策略。
-2. 如需自助注册，启用 Authentication 的 Allow new users to sign up，配置自定义 SMTP，并在 URL Configuration 中填写正式站点地址。用户从登录页点击「创建账号」并验证邮箱。仅限邀请时可关闭公开注册，在 Users 页面创建账号。生产前端只使用项目 URL 和 publishable key。
-3. 本地分别登录 A、B。A 保存一篇带图日记，B 应无法从首页、A 的阅读页或编辑页获取它；用 B 的认证会话直接下载 A 的媒体也应被拒绝。切回 A 应能正常编辑。
-4. 运行 `npm run build`，用 `npm run preview` 在本机预览 `/BonVoyage/`。将 `dist/` 里面的文件上传至 GitHub 的 `BonVoyage` 仓库根目录，在 Settings → Pages 选择从 `main` 分支的 `/(root)` 发布。正式网址为 `https://你的用户名.github.io/BonVoyage/`。在 Supabase 的 Redirect URLs 中添加完整网址。
-5. 新版的构建只发布应用和地图。旧版日记保存在本地 `public/journals/`，需要指定归属账号后再迁移。曾公开发布的副本或旧部署须单独处理。
+1. 新环境选择 CloudBase PostgreSQL，在 SQL 工作台执行一次 `cloudbase/setup.sql`，创建日记表、私有媒体桶和所有者权限策略。
+2. 开启邮箱登录，配置注册邮件和网页安全域名。
+3. 执行 `npm ci` 和 `npm run dev`。用两个账号检查本人日记可以保存和编辑，另一账号无法读取正文或媒体。
+4. 执行 `npm run build`，用 `npm run preview` 从根路径预览。使用已登录的 CloudBase CLI 执行 `tcb hosting deploy dist -e <环境ID>` 将网页上传到网站根目录。
+5. 构建只发布应用和地图，旧版日记保存在本地 `public/journals/`。
 
 ## 素材
 

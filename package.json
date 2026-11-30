@@ -4,11 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --base=/BonVoyage/",
-    "preview": "vite preview --base=/BonVoyage/"
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.119.2",
+    "@cloudbase/js-sdk": "^3.11.2",
     "three": "^0.180.0"
   },
   "devDependencies": {
